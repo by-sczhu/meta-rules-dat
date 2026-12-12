@@ -16,12 +16,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Fetch and sync upstream branches
+      - name: Fetch and sync upstream branches and tags
         shell: bash
         run: |
           set -e
           git remote add upstream https://github.com/MetaCubeX/meta-rules-dat.git
-          git fetch upstream --prune --tags
+          git fetch --force upstream --prune
+          git fetch --force upstream '+refs/tags/*:refs/tags/upstream/*'
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           while IFS= read -r ref; do
@@ -31,7 +32,10 @@ jobs:
               git merge --no-edit "$ref"
               git push origin "HEAD:refs/heads/$branch"
             else
-              git push origin "$ref:refs/heads/$branch"
+              git push --force origin "$ref:refs/heads/$branch"
             fi
           done < <(git for-each-ref --format='%(refname)' refs/remotes/upstream)
-          git push origin --tags
+          while IFS= read -r ref; do
+            tag="${ref#refs/tags/upstream/}"
+            git push --force origin "$ref:refs/tags/$tag"
+          done < <(git for-each-ref --format='%(refname)' refs/tags/upstream)
