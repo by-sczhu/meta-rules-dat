@@ -1,0 +1,30 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # Daily at 10:00 China Standard Time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch and sync upstream branches
+        shell: bash
+        run: |
+          set -e
+          git remote add upstream https://github.com/MetaCubeX/meta-rules-dat.git
+          git fetch upstream --prune --tags
+          while IFS= read -r ref; do
+            case "$ref" in */HEAD) continue ;; esac
+            branch="${ref#refs/remotes/upstream/}"
+            git push origin "$ref:refs/heads/$branch"
+          done < <(git for-each-ref --format='%(refname)' refs/remotes/upstream)
+          git push origin --tags
