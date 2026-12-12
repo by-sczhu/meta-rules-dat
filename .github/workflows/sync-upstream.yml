@@ -22,9 +22,16 @@ jobs:
           set -e
           git remote add upstream https://github.com/MetaCubeX/meta-rules-dat.git
           git fetch upstream --prune --tags
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           while IFS= read -r ref; do
             case "$ref" in */HEAD) continue ;; esac
             branch="${ref#refs/remotes/upstream/}"
-            git push origin "$ref:refs/heads/$branch"
+            if [ "$branch" = "$GITHUB_REF_NAME" ]; then
+              git merge --no-edit "$ref"
+              git push origin "HEAD:refs/heads/$branch"
+            else
+              git push origin "$ref:refs/heads/$branch"
+            fi
           done < <(git for-each-ref --format='%(refname)' refs/remotes/upstream)
           git push origin --tags
