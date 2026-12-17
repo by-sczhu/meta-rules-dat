@@ -56,9 +56,9 @@ jobs:
           path: gfwlist2dnsmasq
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
-          go-version: '1.22'
+          go-version: '1.26'
           cache-dependency-path: ./custom/go.sum
 
       - name: Generate GFWList domains
@@ -281,10 +281,9 @@ jobs:
 
       - name: Build BundleMRS.7z
         run: |
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full
+          go install -trimpath -ldflags="-s -w -buildid=" github.com/metacubex/gozstd7z@main
           cd meta-rule
-          7z a ../BundleMRS.7z -mx=1 -r *.mrs
+          gozstd7z a ../BundleMRS.7z -m0=zstd -mx=22 -mhc=17 -r '*.mrs'
 
       - name: Move and zip files
         run: |
